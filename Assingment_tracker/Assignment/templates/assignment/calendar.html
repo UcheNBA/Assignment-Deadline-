@@ -1,0 +1,76 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calendar</title>
+  <link rel="stylesheet" href="{% static '/css/style.css' %}">
+  <style>
+    .calendar-list{list-style:none;padding:0}
+    .calendar-item{padding:0.5rem;border-bottom:1px solid #eee}
+  </style>
+</head>
+<body class="auth-page">
+  <main class="card">
+    <h1 class="brand">Calendar</h1>
+    <p class="muted">Assignments grouped by date</p>
+
+
+    <div id="calendar-root">
+      <!-- JS will render events grouped by date here -->
+    </div>
+
+
+    <p><a href="{% url 'assignments_list' %}">Back to assignments</a></p>
+  </main>
+
+
+  {# Safely expose JSON-serializable events to JS using json_script #}
+  {{ events|json_script:"events-data" }}
+
+
+  <script>
+    // Parse the safely-embedded JSON blob placed above by json_script
+    const events = JSON.parse(document.getElementById('events-data').textContent);
+
+
+    // Group by ISO date (YYYY-MM-DD)
+    const grouped = {};
+    events.forEach(e => {
+      const d = new Date(e.deadline);
+      const iso = d.toISOString().slice(0,10);
+      if (!grouped[iso]) grouped[iso] = [];
+      grouped[iso].push(e);
+    });
+
+
+    const root = document.getElementById('calendar-root');
+    const keys = Object.keys(grouped).sort();
+    if (keys.length === 0) {
+      root.innerHTML = '<p class="muted">No assignments scheduled.</p>';
+    } else {
+      const ul = document.createElement('ul');
+      ul.className = 'calendar-list';
+      keys.forEach(date => {
+        const li = document.createElement('li');
+        li.className = 'calendar-item';
+        const heading = document.createElement('h3');
+        heading.textContent = new Date(date).toDateString();
+        li.appendChild(heading);
+
+
+        grouped[date].forEach(ev => {
+          const p = document.createElement('p');
+          p.innerHTML = `<strong>${ev.title}</strong> — ${new Date(ev.deadline).toLocaleTimeString()} <small>(${ev.status})</small>`;
+          li.appendChild(p);
+        });
+
+
+        ul.appendChild(li);
+      });
+      root.appendChild(ul);
+    }
+  </script>
+</body>
+</html>
